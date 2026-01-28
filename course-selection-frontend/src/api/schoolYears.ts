@@ -20,6 +20,7 @@ export interface SchoolYearInfoResponse {
     enabled_sub_themes_count: number
   }>
   themes: Array<{
+    theme_id?: string | null // UUID - 主題 ID
     theme_code: string
     theme_name: string
     theme_short_name: string

@@ -63,7 +63,8 @@ export const createSchoolYearSubThemeSetting = (data: SchoolYearSubThemeSettingC
   return request.post('/school-year-sub-theme-settings', data)
 }
 
-// 更新學年期細項設定（使用 settingId）
+// 更新學年期細項設定（使用 settingId 或 subThemeId）
+// 如果 settingId 不存在，可以傳入 subThemeId，並在 data 中提供 academic_year 和 academic_term 來自動創建
 export const updateSchoolYearSubThemeSetting = (settingId: string, data: SchoolYearSubThemeSettingUpdateRequest): Promise<SchoolYearSubThemeSettingResponse> => {
   return request.put(`/school-year-sub-theme-settings/${settingId}`, data)
 }

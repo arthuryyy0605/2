@@ -49,7 +49,7 @@ const onTabChange = (name: string) => {
             <el-icon class="logo-icon">
               <Grid />
             </el-icon>
-            <h1 class="app-title">課程選擇系統</h1>
+            <h1 class="app-title">課程指標系統</h1>
           </div>
           <el-tabs v-model="activeTab" type="card" class="top-tabs" @tab-change="onTabChange">
             <el-tab-pane label="主題管理" name="/themes">

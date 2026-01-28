@@ -744,10 +744,15 @@ const loadSourceSettings = async () => {
     if (info.themes && info.themes.length > 0) {
       for (const theme of info.themes) {
         try {
+          // 使用 theme_id (UUID) 而非 theme_code
+          if (!theme.theme_id) {
+            console.warn(`主題 ${theme.theme_code} 缺少 theme_id`)
+            continue
+          }
           const subSettingsResponse = await getSchoolYearSubThemeSettings(
             copySource.academic_year,
             copySource.academic_term,
-            theme.theme_code
+            theme.theme_id
           )
 
           // 建立啟用狀態的映射

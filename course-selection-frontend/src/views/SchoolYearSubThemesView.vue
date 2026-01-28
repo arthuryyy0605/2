@@ -96,7 +96,7 @@ import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowLeft } from '@element-plus/icons-vue'
-import { getSchoolYearSubThemeSettings, updateSchoolYearSubThemeSetting, type SchoolYearSubThemeSetting } from '../api/schoolYearSubThemes'
+import { getSchoolYearSubThemeSettings, updateSchoolYearSubThemeSetting, createSchoolYearSubThemeSetting, type SchoolYearSubThemeSetting } from '../api/schoolYearSubThemes'
 import { getSchoolYearThemeSetting, getSchoolYearThemeSettings, type SchoolYearThemeSetting } from '../api/schoolYearThemes'
 import { getSubThemesByTheme, type SubTheme } from '../api/subThemes'
 import { getThemes, type Theme } from '../api/themes'
@@ -202,14 +202,30 @@ const updateSetting = async (setting: SchoolYearSubThemeSetting & {
   sub_theme_english_name?: string
 }) => {
   try {
-    if (!setting.id) {
-      ElMessage.error('設定 ID 不存在')
-      return
-    }
     if (setting.updating !== undefined) {
       setting.updating = true
     }
-    await updateSchoolYearSubThemeSetting(setting.id, { enabled: setting.enabled })
+
+    // 如果 setting.id 存在，使用 PUT 更新；否則使用 POST 創建
+    if (setting.id) {
+      await updateSchoolYearSubThemeSetting(setting.id, {
+        enabled: setting.enabled
+      })
+    } else {
+      // 使用 POST 創建新設定
+      const response = await createSchoolYearSubThemeSetting({
+        academic_year: academicYear.value,
+        academic_term: academicTerm.value,
+        theme_code: setting.theme_code,
+        sub_theme_code: setting.sub_theme_code,
+        enabled: setting.enabled
+      })
+      // 更新本地的 setting.id，以便下次可以用 PUT
+      if (response.id) {
+        setting.id = response.id
+      }
+    }
+
     const name = language.value === 'zh' ? setting.sub_theme_name : (setting.sub_theme_english_name || setting.sub_theme_name)
     const status = setting.enabled
       ? (language.value === 'zh' ? '已啟用' : 'Enabled')
@@ -231,13 +247,26 @@ const enableAll = async () => {
   try {
     batchLoading.value = true
     const promises = subThemeSettings.value
-      .filter(setting => !setting.enabled && setting.id)
-      .map(setting =>
-        updateSchoolYearSubThemeSetting(setting.id!, { enabled: true })
-          .then(() => {
-            setting.enabled = true
+      .filter(setting => !setting.enabled)
+      .map(async setting => {
+        if (setting.id) {
+          // 有 setting.id，使用 PUT 更新
+          await updateSchoolYearSubThemeSetting(setting.id, { enabled: true })
+        } else {
+          // 沒有 setting.id，使用 POST 創建
+          const response = await createSchoolYearSubThemeSetting({
+            academic_year: academicYear.value,
+            academic_term: academicTerm.value,
+            theme_code: setting.theme_code,
+            sub_theme_code: setting.sub_theme_code,
+            enabled: true
           })
-      )
+          if (response.id) {
+            setting.id = response.id
+          }
+        }
+        setting.enabled = true
+      })
 
     await Promise.all(promises)
     ElMessage.success(language.value === 'zh' ? '全部啟用成功' : 'All enabled successfully')
@@ -253,13 +282,26 @@ const disableAll = async () => {
   try {
     batchLoading.value = true
     const promises = subThemeSettings.value
-      .filter(setting => setting.enabled && setting.id)
-      .map(setting =>
-        updateSchoolYearSubThemeSetting(setting.id!, { enabled: false })
-          .then(() => {
-            setting.enabled = false
+      .filter(setting => setting.enabled)
+      .map(async setting => {
+        if (setting.id) {
+          // 有 setting.id，使用 PUT 更新
+          await updateSchoolYearSubThemeSetting(setting.id, { enabled: false })
+        } else {
+          // 沒有 setting.id，使用 POST 創建
+          const response = await createSchoolYearSubThemeSetting({
+            academic_year: academicYear.value,
+            academic_term: academicTerm.value,
+            theme_code: setting.theme_code,
+            sub_theme_code: setting.sub_theme_code,
+            enabled: false
           })
-      )
+          if (response.id) {
+            setting.id = response.id
+          }
+        }
+        setting.enabled = false
+      })
 
     await Promise.all(promises)
     ElMessage.success(language.value === 'zh' ? '全部停用成功' : 'All disabled successfully')
